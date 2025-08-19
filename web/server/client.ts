@@ -10,10 +10,10 @@ import type { AppType } from "."
 export const apiClient = hc<AppType>(env.NEXT_PUBLIC_APP_URL, {
   async headers() {
     if (typeof window === "undefined") {
-      const { cookies } = require("next/headers")
-      const cookieString = (await cookies()).toString()
+      const { cookies } = await import("next/headers")
+      const cookieStore = await cookies()
       return {
-        Cookie: cookieString,
+        Cookie: cookieStore.toString(),
       }
     }
     return {

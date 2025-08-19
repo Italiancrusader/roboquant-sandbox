@@ -1,0 +1,2 @@
+- never run the local server. I run it manually
+- always commit

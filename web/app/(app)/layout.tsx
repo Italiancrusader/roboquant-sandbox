@@ -2,7 +2,6 @@ import { generateUniqueUsername } from "@/lib/username-generator"
 import { apiClient } from "@/server/client"
 import { currentUser } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
-import { toast } from "sonner"
 
 export default async function AppAuthLayout({
   children,
@@ -15,10 +14,18 @@ export default async function AppAuthLayout({
     redirect("/")
   }
 
-  const dbUser = await apiClient.user.$get({
-    query: {},
-  })
-  if (!dbUser.ok) {
+  let dbUser;
+  try {
+    dbUser = await apiClient.user.$get({
+      query: {},
+    })
+  } catch (error) {
+    console.error("Failed to fetch user:", error)
+    // Handle the error appropriately, maybe redirect to sign-in
+    redirect("/sign-in")
+  }
+  
+  if (!dbUser || !dbUser.ok) {
     // Try to get GitHub username if available
     const githubUsername = user.externalAccounts.find(
       (account) => account.provider === "github"
@@ -51,7 +58,9 @@ export default async function AppAuthLayout({
 
     if (!res.ok) {
       const error = await res.text()
-      toast.error("Failed to create user: " + error)
+      console.error("Failed to create user:", error)
+      // Optionally, you could throw an error or redirect to an error page
+      // throw new Error("Failed to create user: " + error)
     } else {
       const data = await res.json()
     }

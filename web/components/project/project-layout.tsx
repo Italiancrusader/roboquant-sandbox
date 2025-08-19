@@ -19,7 +19,8 @@ import { useParams } from "next/navigation"
 import { useCallback, useRef, useState } from "react"
 import { ImperativePanelHandle } from "react-resizable-panels"
 import Tab from "../ui/tab"
-import AIChat from "./ai-chat"
+// import AIChat from "./ai-chat"
+import ClineIntegration from "./cline-integration"
 import AIEditElements from "./ai-edit/ai-edit-elements"
 import { SessionTimeoutDialog } from "./alerts/session-timeout-dialog"
 import { useCodeDiffer } from "./hooks/useCodeDiffer"
@@ -284,21 +285,15 @@ export default function ProjectLayout({
         <>
           <ResizableHandle />
           <ResizablePanel defaultSize={30} minSize={15}>
-            <AIChat
-              activeFileContent={activeFileContent}
-              activeFileName={activeTab?.name || "No file selected"}
-              onClose={toggleAIChat}
-              editorRef={{ current: editorRef }}
-              lastCopiedRangeRef={lastCopiedRangeRef}
-              templateType={projectType}
-              projectName={projectName}
-              handleApplyCode={handleApplyCodeWithDecorations}
-              mergeDecorationsCollection={mergeDecorationsCollection}
-              setMergeDecorationsCollection={setMergeDecorationsCollection}
-              selectFile={setActiveTab}
-              tabs={tabs}
+            <ClineIntegration
               projectId={projectId}
+              activeFile={activeTab as TFile | undefined}
+              activeFileContent={activeFileContent}
               files={fileTree as TFile[]}
+              onClose={toggleAIChat}
+              editorRef={editorRef}
+              projectName={projectName}
+              templateType={projectType}
             />
           </ResizablePanel>
         </>

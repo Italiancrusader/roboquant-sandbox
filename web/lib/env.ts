@@ -3,8 +3,8 @@ import { z } from "zod"
 
 export const env = createEnv({
   server: {
-    GITHUB_CLIENT_ID: z.string().min(1),
-    GITHUB_CLIENT_SECRET: z.string().min(1),
+    GITHUB_CLIENT_ID: z.string().min(1).optional(),
+    GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
     E2B_API_KEY: z.string().min(1),
     CLERK_SECRET_KEY: z.string().min(1),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
