@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
-const MODEL = 'claude-sonnet-4-20250514' // Claude 4 Sonnet
+const MODEL = 'claude-3-5-sonnet-20241022' // Claude 3.5 Sonnet (latest available)
 
 export async function POST(req: NextRequest) {
   try {
     if (!ANTHROPIC_API_KEY) {
+      console.error('ANTHROPIC_API_KEY not configured in environment')
       return NextResponse.json(
         { error: 'ANTHROPIC_API_KEY not configured' },
         { status: 500 }
@@ -13,6 +14,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { messages, systemPrompt, stream = false } = await req.json()
+    
+    console.log('Claude API request:', {
+      model: MODEL,
+      messageCount: messages?.length,
+      hasSystemPrompt: !!systemPrompt,
+      stream
+    })
 
     if (stream) {
       // Handle streaming response
@@ -35,6 +43,11 @@ export async function POST(req: NextRequest) {
 
       if (!response.ok) {
         const error = await response.text()
+        console.error('Claude API error:', {
+          status: response.status,
+          error: error,
+          model: MODEL
+        })
         return NextResponse.json(
           { error: `Claude API error: ${response.status} - ${error}` },
           { status: response.status }
@@ -69,6 +82,11 @@ export async function POST(req: NextRequest) {
 
       if (!response.ok) {
         const error = await response.text()
+        console.error('Claude API error:', {
+          status: response.status,
+          error: error,
+          model: MODEL
+        })
         return NextResponse.json(
           { error: `Claude API error: ${response.status} - ${error}` },
           { status: response.status }

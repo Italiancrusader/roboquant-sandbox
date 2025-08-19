@@ -288,31 +288,109 @@ export async function GET(req: NextRequest) {
       processMessage(message);
     }
 
-    function processMessage(message) {
+    async function processMessage(message) {
       showThinking();
       
-      // Simulate task planning
-      setTimeout(() => {
+      try {
+        // Send to Claude API
+        const response = await fetch('/api/cline/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            messages: [
+              { role: 'user', content: message }
+            ]
+          })
+        });
+        
+        const data = await response.json();
         hideThinking();
-        addMessage('assistant', 'I understand. Let me analyze your request and create a plan...');
         
-        // Create a task
-        const task = {
-          id: Date.now().toString(),
-          description: message,
-          status: 'planning',
-          steps: generateTaskSteps(message),
-          currentStepIndex: 0
-        };
-        
-        parent.postMessage({
-          type: 'cline:task:start',
-          payload: { task }
-        }, '*');
-        
-        // Start executing steps
-        executeNextStep(task);
-      }, 1500);
+        if (data.refusal) {
+          addMessage('assistant', '⚠️ ' + data.content);
+        } else {
+          // Process Claude's response
+          let content = data.content;
+          
+          // Check for commands in the response
+          if (content.includes('<bash>') || content.includes('<read>')) {
+            // Parse and execute commands
+            const bashMatches = content.match(/<bash>(.*?)<\/bash>/gs) || [];
+            const readMatches = content.match(/<read>(.*?)<\/read>/gs) || [];
+            
+            // Create task steps from commands
+            const steps = [];
+            bashMatches.forEach((match, i) => {
+              const cmd = match.replace(/<\/?bash>/g, '').trim();
+              steps.push({
+                id: 'bash-' + i,
+                type: 'execute_command',
+                description: 'Running: ' + cmd,
+                status: 'pending',
+                input: { command: cmd }
+              });
+            });
+            
+            readMatches.forEach((match, i) => {
+              const path = match.replace(/<\/?read>/g, '').trim();
+              steps.push({
+                id: 'read-' + i,
+                type: 'read_file',
+                description: 'Reading: ' + path,
+                status: 'pending',
+                input: { path: path }
+              });
+            });
+            
+            if (steps.length > 0) {
+              const task = {
+                id: Date.now().toString(),
+                description: 'Executing Claude\'s plan',
+                status: 'executing',
+                steps: steps,
+                currentStepIndex: 0
+              };
+              
+              parent.postMessage({
+                type: 'cline:task:start',
+                payload: { task }
+              }, '*');
+              
+              // Execute steps
+              for (const step of steps) {
+                showTaskStep(step);
+                parent.postMessage({
+                  type: 'cline:task:step',
+                  payload: { step }
+                }, '*');
+                
+                // Wait for step result
+                await new Promise(resolve => {
+                  const handler = (event) => {
+                    if (event.data.type === 'step:result' && event.data.payload.stepId === step.id) {
+                      window.removeEventListener('message', handler);
+                      resolve(event.data.payload.output);
+                    }
+                  };
+                  window.addEventListener('message', handler);
+                });
+              }
+            }
+            
+            // Show Claude's response
+            addMessage('assistant', content.replace(/<(bash|read)>.*?<\/(bash|read)>/gs, '[Command executed]'));
+          } else {
+            // Just show the response
+            addMessage('assistant', content);
+          }
+        }
+      } catch (error) {
+        hideThinking();
+        addMessage('assistant', 'Error connecting to Claude: ' + error.message);
+        console.error('Claude API error:', error);
+      }
     }
 
     function generateTaskSteps(message) {
