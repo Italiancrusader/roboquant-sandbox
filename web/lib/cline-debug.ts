@@ -29,11 +29,11 @@ class ClineDebugger {
   constructor() {
     // Check if debug mode is enabled via localStorage or env
     if (typeof window !== 'undefined') {
-      const debugMode = localStorage.getItem('cline-debug') === 'true'
-      this.isEnabled = debugMode || process.env.NODE_ENV === 'development'
+      const debugMode = localStorage.getItem('cline-debug') === 'true';
+      this.isEnabled = debugMode || process.env.NODE_ENV === 'development';
       
       // Expose to window for console access
-      (window as any).clineDebug = this
+      (window as any).clineDebug = this;
     }
   }
 
