@@ -18,7 +18,7 @@ interface ClaudeResponse {
 
 export class ClaudeProvider {
   private apiKey: string
-  private model: string = 'claude-sonnet-4-20250514' // Claude 4 Sonnet
+  private model: string = 'claude-sonnet-4-20250514' // Claude Sonnet 4 - CORRECT MODEL
 
   constructor() {
     const apiKey = process.env.ANTHROPIC_API_KEY

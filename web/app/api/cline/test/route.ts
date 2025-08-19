@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20241022',
+          model: 'claude-sonnet-4-20250514', // Claude Sonnet 4
           max_tokens: 10,
           messages: [{ role: 'user', content: 'Say "test successful"' }]
         })
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
     environment: process.env.NODE_ENV,
     hasApiKey,
     keyPreview,
-    model: 'claude-3-5-sonnet-20241022',
+    model: 'claude-sonnet-4-20250514', // Claude Sonnet 4
     testResult,
     testError,
     timestamp: new Date().toISOString()

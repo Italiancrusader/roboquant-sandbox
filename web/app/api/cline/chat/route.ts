@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
-const MODEL = 'claude-3-5-sonnet-20241022' // Claude 3.5 Sonnet (latest available)
+const MODEL = 'claude-sonnet-4-20250514' // Claude Sonnet 4 - STRICTLY USE CLAUDE 4
 
 export async function POST(req: NextRequest) {
   try {
