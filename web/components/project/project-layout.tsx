@@ -20,7 +20,8 @@ import { useCallback, useRef, useState } from "react"
 import { ImperativePanelHandle } from "react-resizable-panels"
 import Tab from "../ui/tab"
 // import AIChat from "./ai-chat"
-import ClineIntegration from "./cline-integration"
+// import ClineIntegration from "./cline-integration"
+import ClineCore from "./cline-integration/full/ClineCore"
 import AIEditElements from "./ai-edit/ai-edit-elements"
 import { SessionTimeoutDialog } from "./alerts/session-timeout-dialog"
 import { useCodeDiffer } from "./hooks/useCodeDiffer"
@@ -285,7 +286,7 @@ export default function ProjectLayout({
         <>
           <ResizableHandle />
           <ResizablePanel defaultSize={30} minSize={15}>
-            <ClineIntegration
+            <ClineCore
               projectId={projectId}
               activeFile={activeTab as TFile | undefined}
               activeFileContent={activeFileContent}
