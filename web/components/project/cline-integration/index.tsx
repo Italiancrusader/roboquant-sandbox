@@ -150,9 +150,7 @@ When you need to execute commands or read files, format them as:
 <bash>command here</bash>
 <read>file_path_here</read>
 
-I will execute these for you and provide the results.`,
-          fileSystemAdapter,
-          terminalAdapter
+I will execute these for you and provide the results.`
         })
       })
 
