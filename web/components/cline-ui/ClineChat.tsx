@@ -163,13 +163,8 @@ What would you like me to help you with?`,
             setMessages((prev) => [...prev, assistantMessage])
           }
         } else {
-          // Fallback response
-          const assistantMessage: Message = {
-            id: (Date.now() + 1).toString(),
-            role: "assistant",
-            content: "I'm ready to help! The AI connection is being established.\n\nFor now, you can use:\n- /run <command> to execute terminal commands\n- /read <path> to read files\n- /help for more information",
-          }
-          setMessages((prev) => [...prev, assistantMessage])
+          // NO FALLBACK - ONLY REAL API
+          throw new Error("Claude API handler not connected. Please check your configuration.")
         }
       }
     } catch (error) {

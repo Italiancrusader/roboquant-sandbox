@@ -239,7 +239,7 @@ export async function GET(req: NextRequest) {
         placeholder="Tell me what you want to build..."
         autofocus
       />
-      <button class="send-button" onclick="sendMessage()">Send</button>
+      <button class="send-button" id="sendButton">Send</button>
     </div>
   </div>
 
@@ -284,9 +284,12 @@ export async function GET(req: NextRequest) {
         payload: { message: { id: Date.now().toString(), role: 'user', content: message } }
       }, '*');
       
-      // Start processing
+      // Start processing with REAL Claude API - NO SIMULATION
       processMessage(message);
     }
+    
+    // Add event listener for button
+    document.getElementById('sendButton').addEventListener('click', sendMessage);
 
     async function processMessage(message) {
       showThinking();
@@ -380,7 +383,7 @@ export async function GET(req: NextRequest) {
             }
             
             // Show Claude's response
-            addMessage('assistant', content.replace(/<(bash|read)>.*?<\/(bash|read)>/gs, '[Command executed]'));
+            addMessage('assistant', content.replace(/<(bash|read)>.*?<\\/(bash|read)>/gs, '[Command executed]'));
           } else {
             // Just show the response
             addMessage('assistant', content);
@@ -393,44 +396,8 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    function generateTaskSteps(message) {
-      // Generate task steps based on the message
-      const steps = [];
-      
-      if (message.toLowerCase().includes('analyze')) {
-        steps.push(
-          { id: '1', type: 'read_file', description: 'Reading project structure', status: 'pending' },
-          { id: '2', type: 'execute_command', description: 'Checking dependencies', status: 'pending' },
-          { id: '3', type: 'think', description: 'Analyzing codebase', status: 'pending' }
-        );
-      } else {
-        steps.push(
-          { id: '1', type: 'think', description: 'Planning approach', status: 'pending' },
-          { id: '2', type: 'write_file', description: 'Implementing solution', status: 'pending' },
-          { id: '3', type: 'execute_command', description: 'Testing changes', status: 'pending' }
-        );
-      }
-      
-      return steps;
-    }
-
-    function executeNextStep(task) {
-      if (task.currentStepIndex >= task.steps.length) {
-        addMessage('assistant', 'Task completed successfully!');
-        return;
-      }
-      
-      const step = task.steps[task.currentStepIndex];
-      step.status = 'in_progress';
-      
-      showTaskStep(step);
-      
-      // Send step to parent for execution
-      parent.postMessage({
-        type: 'cline:task:step',
-        payload: { step }
-      }, '*');
-    }
+    // REMOVED generateTaskSteps - NO MOCK DATA, ONLY REAL CLAUDE API
+    // REMOVED executeNextStep - NO SIMULATION, ONLY REAL RESPONSES
 
     function handleStepResult(payload) {
       // Handle step completion

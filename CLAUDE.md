@@ -1,2 +1,3 @@
 - never run the local server. I run it manually
 - always commit
+- Very strict rule. NEVER use fallbacks, NEVER use simulations, NEVER use mock data
