@@ -167,19 +167,151 @@ export async function GET(req: NextRequest) {
       outline: none;
       border-color: #667eea;
     }
+    .send-button-container {
+      position: relative;
+      display: inline-block;
+    }
     .send-button {
-      padding: 10px 20px;
-      background: #667eea;
+      position: relative;
+      padding: 0;
+      width: 120px;
+      height: 44px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
       border: none;
-      border-radius: 8px;
+      border-radius: 22px;
       cursor: pointer;
       font-size: 14px;
-      font-weight: 500;
-      transition: background 0.2s;
+      font-weight: 600;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .send-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #764ba2 0%, #f093fb 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
     }
     .send-button:hover {
-      background: #5a67d8;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+    .send-button:hover::before {
+      opacity: 1;
+    }
+    .send-button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 10px rgba(102, 126, 234, 0.4);
+    }
+    .send-button.sending {
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      width: 44px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .send-button.error {
+      background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+      animation: shake 0.5s ease-in-out;
+    }
+    .send-button.pulse {
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    @keyframes pulse {
+      0%, 100% { 
+        transform: scale(1);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      }
+      50% { 
+        transform: scale(1.05);
+        box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+      }
+    }
+    .send-button-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .send-icon {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.3s ease;
+    }
+    .send-button:hover .send-icon {
+      transform: translateX(2px);
+    }
+    .send-button.sending .send-icon {
+      animation: rotate 1s linear infinite;
+    }
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .send-text {
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+    .send-button.sending .send-text {
+      display: none;
+    }
+    .shortcut-hint {
+      position: absolute;
+      top: -25px;
+      right: 0;
+      background: #2d2d2d;
+      color: #888;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .send-button:hover ~ .shortcut-hint {
+      opacity: 1;
+    }
+    .pulse-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100%;
+      height: 100%;
+      border: 2px solid rgba(102, 126, 234, 0.5);
+      border-radius: 22px;
+      animation: pulse-ring 1.5s ease-out infinite;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .send-button:focus-visible .pulse-ring {
+      opacity: 1;
+    }
+    @keyframes pulse-ring {
+      0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.3);
+        opacity: 0;
+      }
     }
     .thinking {
       display: flex;
@@ -241,8 +373,20 @@ export async function GET(req: NextRequest) {
         maxlength="2000"
         autofocus
       />
-      <span id="charCounter" style="position: absolute; bottom: 5px; right: 80px; font-size: 11px; color: #888;">0/2000</span>
-      <button class="send-button" id="sendButton">Send</button>
+      <span id="charCounter" style="position: absolute; bottom: 5px; right: 140px; font-size: 11px; color: #888;">0/2000</span>
+      <div class="send-button-container">
+        <button class="send-button" id="sendButton" aria-label="Send message">
+          <span class="send-button-content">
+            <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2L11 13"></path>
+              <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+            </svg>
+            <span class="send-text">Send</span>
+          </span>
+          <div class="pulse-ring"></div>
+        </button>
+        <span class="shortcut-hint">Press Enter or Ctrl+Enter</span>
+      </div>
     </div>
   </div>
 
@@ -275,8 +419,24 @@ export async function GET(req: NextRequest) {
       isConnected: false,
       isSending: false,
       messageCount: 0,
-      lastError: null
+      lastError: null,
+      soundEnabled: false,
+      typingTimeout: null
     };
+    
+    // Sound effects (optional)
+    const sounds = {
+      send: 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBz',
+      receive: 'data:audio/wav;base64,UklGRigBAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQBAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA='
+    };
+    
+    function playSound(type) {
+      if (uiState.soundEnabled && sounds[type]) {
+        const audio = new Audio(sounds[type]);
+        audio.volume = 0.3;
+        audio.play().catch(() => {});
+      }
+    }
 
     // Global error handler
     window.addEventListener('error', (event) => {
@@ -349,7 +509,11 @@ export async function GET(req: NextRequest) {
           debugLog('WARN', 'Empty message, ignoring');
           // Visual feedback for empty message
           input.style.borderColor = '#f87171';
-          setTimeout(() => input.style.borderColor = '', 500);
+          sendBtn.classList.add('error');
+          setTimeout(() => {
+            input.style.borderColor = '';
+            sendBtn.classList.remove('error');
+          }, 500);
           return;
         }
         
@@ -362,16 +526,28 @@ export async function GET(req: NextRequest) {
         uiState.isSending = true;
         uiState.messageCount++;
         
-        // Visual feedback
+        // Visual feedback - animated button state
         if (sendBtn) {
-          sendBtn.textContent = 'Sending...';
+          sendBtn.classList.add('sending');
           sendBtn.disabled = true;
-          sendBtn.style.opacity = '0.5';
+          const sendIcon = sendBtn.querySelector('.send-icon');
+          const sendText = sendBtn.querySelector('.send-text');
+          if (sendIcon) {
+            sendIcon.innerHTML = '<path d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>';
+          }
         }
         
         debugLog('UI', 'Adding user message to chat');
         addMessage('user', message);
         input.value = '';
+        playSound('send');
+        
+        // Reset character counter
+        const counter = document.getElementById('charCounter');
+        if (counter) {
+          counter.textContent = '0/2000';
+          counter.style.color = '#888';
+        }
         
         // Send to parent for processing
         debugLog('IPC', 'Sending message to parent frame');
@@ -394,9 +570,17 @@ export async function GET(req: NextRequest) {
     function resetSendButton() {
       const sendBtn = document.getElementById('sendButton');
       if (sendBtn) {
-        sendBtn.textContent = 'Send';
+        sendBtn.classList.remove('sending', 'error');
         sendBtn.disabled = false;
-        sendBtn.style.opacity = '1';
+        const sendIcon = sendBtn.querySelector('.send-icon');
+        if (sendIcon) {
+          sendIcon.innerHTML = '<path d="M22 2L11 13"></path><path d="M22 2L15 22L11 13L2 9L22 2Z"></path>';
+        }
+        // Add success animation
+        sendBtn.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          sendBtn.style.transform = '';
+        }, 100);
       }
       uiState.isSending = false;
     }
@@ -438,15 +622,20 @@ export async function GET(req: NextRequest) {
           sendMessage();
         });
         
-        // Add hover effect
-        sendBtn.addEventListener('mouseenter', () => {
+        // Add ripple effect on click
+        sendBtn.addEventListener('mousedown', (e) => {
           if (!uiState.isSending) {
-            sendBtn.style.transform = 'scale(1.05)';
+            const ripple = document.createElement('span');
+            ripple.className = 'ripple';
+            ripple.style.cssText = 'position: absolute; background: rgba(255,255,255,0.5); border-radius: 50%; transform: scale(0); animation: ripple-effect 0.6s ease-out;';
+            const rect = sendBtn.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+            ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+            sendBtn.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 600);
           }
-        });
-        
-        sendBtn.addEventListener('mouseleave', () => {
-          sendBtn.style.transform = 'scale(1)';
         });
       } else {
         debugLog('ERROR', 'Send button not found in DOM!');
@@ -455,15 +644,19 @@ export async function GET(req: NextRequest) {
       if (inputField) {
         debugLog('DOM', 'Input field found, adding keypress listener');
         
-        inputField.addEventListener('keypress', (e) => {
-          if (e.key === 'Enter') {
+        inputField.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
             debugLog('KEYPRESS', 'Enter key pressed in input field');
+            e.preventDefault();
+            sendMessage();
+          } else if (e.key === 'Enter' && e.ctrlKey) {
+            debugLog('KEYPRESS', 'Ctrl+Enter pressed in input field');
             e.preventDefault();
             sendMessage();
           }
         });
         
-        // Add input validation
+        // Add input validation and typing indicator
         inputField.addEventListener('input', (e) => {
           const length = e.target.value.length;
           const counter = document.getElementById('charCounter');
@@ -471,9 +664,21 @@ export async function GET(req: NextRequest) {
             counter.textContent = length + '/2000';
             if (length > 1900) {
               counter.style.color = '#f87171';
+            } else if (length > 1500) {
+              counter.style.color = '#fbbf24';
             } else {
               counter.style.color = '#888';
             }
+          }
+          
+          // Show typing indicator
+          const sendBtn = document.getElementById('sendButton');
+          if (sendBtn && length > 0 && !uiState.isSending) {
+            sendBtn.classList.add('pulse');
+            clearTimeout(uiState.typingTimeout);
+            uiState.typingTimeout = setTimeout(() => {
+              sendBtn.classList.remove('pulse');
+            }, 1000);
           }
         });
         
@@ -614,6 +819,7 @@ export async function GET(req: NextRequest) {
           } else {
             // Just show the response
             addMessage('assistant', content);
+            playSound('receive');
           }
         }
       } catch (error) {
@@ -753,11 +959,13 @@ export async function GET(req: NextRequest) {
     style.textContent = 
       '@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }' +
       '@keyframes slideOut { from { transform: translateX(0); } to { transform: translateX(100%); } }' +
+      '@keyframes ripple-effect { to { transform: scale(4); opacity: 0; } }' +
       '.debug-entry { padding: 2px 0; border-bottom: 1px solid #3d3d3d; }' +
       '.debug-time { color: #888; font-size: 10px; }' +
       '.debug-cat { color: #667eea; font-weight: bold; }' +
       '.connection-status { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #4ade80; }' +
-      '#charCounter { position: absolute; bottom: 5px; right: 5px; font-size: 11px; color: #888; }';
+      '#charCounter { position: absolute; bottom: 5px; right: 5px; font-size: 11px; color: #888; }' +
+      '.ripple { pointer-events: none; }';
     document.head.appendChild(style);
     
     // Enter key handler moved to DOMContentLoaded event above
