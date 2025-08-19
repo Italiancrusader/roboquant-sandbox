@@ -331,14 +331,14 @@ export async function GET(req: NextRequest) {
           
           // Check for commands in the response
           if (content.includes('<bash>') || content.includes('<read>')) {
-            // Parse and execute commands
-            const bashMatches = content.match(/<bash>(.*?)<\/bash>/gs) || [];
-            const readMatches = content.match(/<read>(.*?)<\/read>/gs) || [];
+            // Parse and execute commands using RegExp constructor
+            const bashMatches = content.match(new RegExp('<bash>(.*?)</bash>', 'gs')) || [];
+            const readMatches = content.match(new RegExp('<read>(.*?)</read>', 'gs')) || [];
             
             // Create task steps from commands
             const steps = [];
             bashMatches.forEach((match, i) => {
-              const cmd = match.replace(/<\/?bash>/g, '').trim();
+              const cmd = match.replace(new RegExp('</?bash>', 'g'), '').trim();
               steps.push({
                 id: 'bash-' + i,
                 type: 'execute_command',
@@ -349,7 +349,7 @@ export async function GET(req: NextRequest) {
             });
             
             readMatches.forEach((match, i) => {
-              const path = match.replace(/<\/?read>/g, '').trim();
+              const path = match.replace(new RegExp('</?read>', 'g'), '').trim();
               steps.push({
                 id: 'read-' + i,
                 type: 'read_file',
@@ -394,8 +394,8 @@ export async function GET(req: NextRequest) {
               }
             }
             
-            // Show Claude's response - properly escape regex in string
-            const cleanContent = content.replace(/<(bash|read)>.*?<\\/(bash|read)>/g, '[Command executed]');
+            // Show Claude's response - use RegExp constructor to avoid escaping issues
+            const cleanContent = content.replace(new RegExp('<(bash|read)>.*?</(bash|read)>', 'g'), '[Command executed]');
             addMessage('assistant', cleanContent);
           } else {
             // Just show the response
