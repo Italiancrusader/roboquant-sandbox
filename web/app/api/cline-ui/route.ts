@@ -288,8 +288,20 @@ export async function GET(req: NextRequest) {
       processMessage(message);
     }
     
-    // Add event listener for button
-    document.getElementById('sendButton').addEventListener('click', sendMessage);
+    // Add event listener for button when DOM is ready
+    window.addEventListener('DOMContentLoaded', () => {
+      const sendBtn = document.getElementById('sendButton');
+      if (sendBtn) {
+        sendBtn.addEventListener('click', sendMessage);
+      }
+      
+      const inputField = document.getElementById('messageInput');
+      if (inputField) {
+        inputField.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') sendMessage();
+        });
+      }
+    });
 
     async function processMessage(message) {
       showThinking();
@@ -382,8 +394,9 @@ export async function GET(req: NextRequest) {
               }
             }
             
-            // Show Claude's response
-            addMessage('assistant', content.replace(/<(bash|read)>.*?<\\/(bash|read)>/gs, '[Command executed]'));
+            // Show Claude's response - properly escape regex in string
+            const cleanContent = content.replace(/<(bash|read)>.*?<\\/(bash|read)>/g, '[Command executed]');
+            addMessage('assistant', cleanContent);
           } else {
             // Just show the response
             addMessage('assistant', content);
@@ -454,10 +467,7 @@ export async function GET(req: NextRequest) {
       chat.scrollTop = chat.scrollHeight;
     }
 
-    // Handle Enter key
-    document.getElementById('messageInput').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') sendMessage();
-    });
+    // Enter key handler moved to DOMContentLoaded event above
   </script>
 </body>
 </html>
