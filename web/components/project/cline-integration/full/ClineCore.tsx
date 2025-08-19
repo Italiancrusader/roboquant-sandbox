@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from "react"
 import { TFile } from "@/lib/types"
 import * as monaco from "monaco-editor"
+import { clineDebug } from "@/lib/cline-debug"
+import ClineDebugPanel from "../debug/ClineDebugPanel"
 
 interface ClineCoreProps {
   projectId: string
@@ -61,31 +63,38 @@ export default function ClineCore({
   const [approvalRequest, setApprovalRequest] = useState<ApprovalRequest | null>(null)
   const [isThinking, setIsThinking] = useState(false)
   const [input, setInput] = useState("")
+  const [showDebug, setShowDebug] = useState(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
   // Load Cline webview UI in an iframe
   useEffect(() => {
+    clineDebug.info('Core', 'Initializing Cline', { projectId, projectName })
+    
     if (iframeRef.current) {
       // We'll serve the Cline UI from a dedicated endpoint
       iframeRef.current.src = '/api/cline-ui'
+      clineDebug.debug('Core', 'Loading Cline UI iframe', { src: '/api/cline-ui' })
       
       // Set up message passing between iframe and parent
       const handleMessage = (event: MessageEvent) => {
         const { type, payload } = event.data
+        clineDebug.debug('Message', `Received: ${type}`, payload)
         
         switch (type) {
           case 'cline:ready':
-            console.log('Cline UI ready')
+            clineDebug.info('Core', 'Cline UI ready')
             // Send initial configuration
+            const config = {
+              projectId,
+              projectName,
+              files,
+              apiKey: process.env.ANTHROPIC_API_KEY
+            }
             iframeRef.current?.contentWindow?.postMessage({
               type: 'init',
-              payload: {
-                projectId,
-                projectName,
-                files,
-                apiKey: process.env.ANTHROPIC_API_KEY
-              }
+              payload: config
             }, '*')
+            clineDebug.debug('Core', 'Sent init config', config)
             break
             
           case 'cline:task:start':
@@ -116,15 +125,20 @@ export default function ClineCore({
   }, [projectId, projectName, files])
 
   const handleTaskStep = async (step: TaskStep) => {
-    switch (step.type) {
-      case 'read_file':
-        // Read file from sandbox
-        const fileContent = await readFile(step.input.path)
-        iframeRef.current?.contentWindow?.postMessage({
-          type: 'step:result',
-          payload: { stepId: step.id, output: fileContent }
-        }, '*')
-        break
+    const timer = clineDebug.startTimer(`TaskStep:${step.type}`)
+    clineDebug.task(step.id, `Executing ${step.type}`, step.input)
+    
+    try {
+      switch (step.type) {
+        case 'read_file':
+          // Read file from sandbox
+          const fileContent = await readFile(step.input.path)
+          clineDebug.file('read', step.input.path, { success: true, length: fileContent.length })
+          iframeRef.current?.contentWindow?.postMessage({
+            type: 'step:result',
+            payload: { stepId: step.id, output: fileContent }
+          }, '*')
+          break
         
       case 'write_file':
         // Write file to sandbox
@@ -138,11 +152,20 @@ export default function ClineCore({
       case 'execute_command':
         // Execute command in terminal
         const output = await executeCommand(step.input.command)
+        clineDebug.terminal(step.input.command, output)
         iframeRef.current?.contentWindow?.postMessage({
           type: 'step:result',
           payload: { stepId: step.id, output }
         }, '*')
         break
+      }
+      timer()
+    } catch (error) {
+      clineDebug.error('TaskStep', `Failed to execute ${step.type}`, { step, error })
+      iframeRef.current?.contentWindow?.postMessage({
+        type: 'step:error',
+        payload: { stepId: step.id, error: error instanceof Error ? error.message : String(error) }
+      }, '*')
     }
   }
 
@@ -227,13 +250,24 @@ export default function ClineCore({
               {currentTask ? `Working on: ${currentTask.description}` : 'Ready to code'}
             </p>
           </div>
-          <button 
-            onClick={onClose}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            title="Close (Ctrl/Cmd+L)"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={() => setShowDebug(!showDebug)}
+              className={`text-xs px-2 py-1 rounded transition-colors ${
+                showDebug ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+              }`}
+              title="Toggle debug panel"
+            >
+              Debug
+            </button>
+            <button 
+              onClick={onClose}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              title="Close (Ctrl/Cmd+L)"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       </div>
 
@@ -342,6 +376,9 @@ export default function ClineCore({
           </div>
         )}
       </div>
+      
+      {/* Debug Panel */}
+      <ClineDebugPanel isOpen={showDebug} onClose={() => setShowDebug(false)} />
     </div>
   )
 }
