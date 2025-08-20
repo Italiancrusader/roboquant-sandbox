@@ -19,7 +19,7 @@ import { useParams } from "next/navigation"
 import { useCallback, useRef, useState } from "react"
 import { ImperativePanelHandle } from "react-resizable-panels"
 import Tab from "../ui/tab"
-import AIChat from "./ai-chat"
+import AgentChatWrapper from "./ai-chat/AgentChatWrapper"
 import AIEditElements from "./ai-edit/ai-edit-elements"
 import { SessionTimeoutDialog } from "./alerts/session-timeout-dialog"
 import { useCodeDiffer } from "./hooks/useCodeDiffer"
@@ -284,7 +284,7 @@ export default function ProjectLayout({
         <>
           <ResizableHandle />
           <ResizablePanel defaultSize={30} minSize={15}>
-            <AIChat
+            <AgentChatWrapper
               activeFileContent={activeFileContent}
               activeFileName={activeTab?.name || "No file selected"}
               onClose={toggleAIChat}
