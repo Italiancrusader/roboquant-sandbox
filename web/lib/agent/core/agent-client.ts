@@ -126,11 +126,13 @@ export class AgentClient {
         }),
       })
 
-      if (!response.ok) {
-        throw new Error(`API error: ${response.statusText}`)
-      }
-
       const data = await response.json()
+
+      if (!response.ok) {
+        // Extract error message from response
+        const errorMessage = data.error || response.statusText
+        throw new Error(`API error: ${errorMessage}`)
+      }
 
       // Parse response and create Message object
       const assistantMessage = this.parseClaudeResponse(data)
